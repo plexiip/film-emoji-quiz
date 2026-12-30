@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Film-Emoji-Quiz</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23111'/><path d='M12 9l12 7-12 7z' fill='white'/></svg>">
+<style>
+:root{color-scheme:light dark;--bg:#fff;--ink:#111;--soft:#6b6b6b;--hover:#f2f2f2}
+@media(prefers-color-scheme:dark){:root{--bg:#111;--ink:#f5f5f5;--soft:#a0a0a0;--hover:#222}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;min-height:100vh;min-height:100dvh;margin:auto;padding:20px;display:flex;flex-direction:column}
+h1{font-size:clamp(36px,8vw,56px);line-height:1.1;letter-spacing:-.02em;margin:0 0 12px}
+p{margin:0}
+.soft{color:var(--soft)}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:52px}
+.stage{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;padding:24px 0}
+.text{font-size:clamp(38px,11.5vw,88px);line-height:1.3;text-wrap:balance}
+.film{font-size:clamp(25px,5vw,40px);line-height:1.3;font-weight:700;margin-top:28px;min-height:2.6em;text-wrap:balance}
+.time{font-weight:400;color:var(--soft);font-variant-numeric:tabular-nums}
+.time.low{font-weight:700;color:var(--ink)}
+button{font:inherit;min-height:52px;padding:8px 14px;border:0;border-radius:10px;background:none;color:var(--soft);cursor:pointer}
+button:hover{background:var(--hover);color:var(--ink)}
+button:disabled{visibility:hidden}
+.bar [data-do=reset]{margin-right:-14px}
+.bar [data-do=back]{margin-left:-14px}
+.main{min-width:160px;padding:8px 28px;background:var(--ink);color:var(--bg);font-weight:600}
+.main:hover{background:var(--ink);color:var(--bg);opacity:.85}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+// ---------------------------------------------------------------
+// FILME: pro Zeile ["Titel", "Emojis"]. Einfach ergänzen oder ändern.
+// ---------------------------------------------------------------
+const FILME = [
+  ["Harry Potter und der Stein der Weisen", "👓⚡🧙‍♂️🦉🚂"],
+  ["Schindlers Liste", "🏭📜✍️🕯️"],
+  ["Keinohrhasen", "🚫👂🐰📸👩‍🏫"],
+  ["Grease", "🕺💃🚗🎡🧥"],
+  ["Der Exorzist", "👧😈🤮✝️🛏️"],
+  ["Der Teufel trägt Prada", "😈👠👜☕📰"],
+  ["Toy Story", "🤠🧸🚀👦"],
+  ["Madagascar", "🦁🦓🦒🦛🐧"],
+  ["Mamma Mia!", "👰🏝️👨👨👨🎶"],
+  ["Findet Nemo", "🐠🔍👨‍👦🌊🐢"],
+  ["Shrek", "👹🧅🐴👸🐉"],
+  ["Titanic", "🚢🧊💑🎻🌊"],
+  ["Indiana Jones: Jäger des verlorenen Schatzes", "🤠🐍🏺🗺️🏃‍♂️"],
+  ["Django Unchained", "⛓️🤠🦷🐎🔫"],
+  ["Arielle, die Meerjungfrau", "🧜‍♀️🦀🐠🤴🔇"],
+  ["Ziemlich beste Freunde", "👨‍🦽🤝👨🏿🏎️😂"],
+  ["Das Schweigen der Lämmer", "🤫🐑🐑🍷🦋"],
+  ["Dirty Dancing", "🍉💃🕺🏨"],
+  ["Scream", "👻🔪📞😱"],
+  ["Blair Witch Project", "🌲🎥🧙‍♀️😱⛺"],
+  ["Die Truman Show", "📺👨🎥🌅🚪"],
+  ["Der Herr der Ringe", "💍🧙‍♂️🧝‍♂️🌋👁️"],
+  ["Good Bye, Lenin!", "👋🧱🛏️👩🥒"],
+  ["Interstellar", "🌽👨‍👧🚀🌌⏳"],
+  ["Terminator", "🤖🕶️🔫🏍️"],
+  ["Hangover", "🍻🤕🐅👶🎰"],
+  ["The Sixth Sense", "👦👀👻🤫"],
+  ["Star Wars: Eine neue Hoffnung", "⭐⚔️🤖👸🌌"],
+  ["Der König der Löwen", "🦁👑🐗🌅"],
+  ["Ich – Einfach unverbesserlich", "🍌🌕👧👧👧"],
+  ["Top Gun", "✈️🕶️🏍️🏐"],
+  ["Armageddon", "☄️🌍👨‍🚀🛢️💥"],
+  ["The Wolf of Wall Street", "🐺🏦📈💵🎉"],
+  ["Der Pate", "🤵🌹🐴🛏️🔫"],
+  ["The Fast and the Furious", "🏎️🏁💨👮‍♂️💪"],
+  ["Nachts im Museum", "🌙🏛️🔦🦖🗿"],
+  ["Ghostbusters", "👻🚫🔫🚗"],
+  ["Die Monster AG", "👹👁️🚪👧😱"],
+  ["Barbie", "👱‍♀️💖👠🏖️🚗"],
+  ["Alien", "🚀👾🥚😱🐈"],
+  ["WALL·E", "🤖🗑️🌱🚀❤️"],
+  ["Die Tribute von Panem", "🏹👧🔥🍞🏆"],
+  ["Fluch der Karibik", "🏴‍☠️🚢💀🌴💰"],
+  ["Rocky", "🥊🥩🏃‍♂️🐢"],
+  ["Braveheart", "🔵⚔️🐎🗣️"],
+  ["Zurück in die Zukunft", "🚗⚡⏰👴🛹"],
+  ["Stirb langsam", "🏢🎄👮‍♂️👣💥"],
+  ["Forrest Gump", "🏃‍♂️🍫🍤🚌"],
+  ["Parasite", "👨‍👩‍👧‍👦🏠🍑🚪⬇️"],
+  ["Twilight – Biss zum Morgengrauen", "🧛‍♂️❤️👩🍎🐺"],
+  ["Tatsächlich … Liebe", "❤️🎄✈️💌💂"],
+  ["James Bond 007: Casino Royale", "🤵🍸🎰🃏🔫"],
+  ["Oppenheimer", "👨‍🔬🎩⚛️💣🍄"],
+  ["Die Schöne und das Biest", "👩📖🌹🦁🕰️"],
+  ["Die Unglaublichen", "🦸‍♂️🦸‍♀️👨‍👩‍👧‍👦🔴👶"],
+  ["Gravity", "👩‍🚀🛰️💥🌍"],
+  ["Spider-Man", "🕷️🧑🏙️🕸️"],
+  ["Men in Black", "🕴️🕶️👽🔦"],
+  ["The Green Mile", "🟢👮‍♂️🐁⚡💺"],
+  ["Mrs. Doubtfire", "👨➡️👵🧹👨‍👩‍👧‍👦"],
+  ["Pretty Woman", "💋👠🛍️🤵🛁"],
+  ["Lola rennt", "👩‍🦰🏃‍♀️⏱️💰📞"],
+  ["The Dark Knight", "🦇🌃🃏🔥"],
+  ["Der Marsianer", "👨‍🚀🔴🥔🌱"],
+  ["Saw", "🧩🎮⛓️🦶🚽"],
+  ["Ratatouille", "🐀👨‍🍳🍲🗼"],
+  ["Das Dschungelbuch", "👦🐻🐆🐍🌴"],
+  ["Avatar – Aufbruch nach Pandora", "🔵👽🌳🏹🐉"],
+  ["Die Eiskönigin", "👸❄️⛄🎶"],
+  ["Kevin – Allein zu Haus", "👦🏠🎄😱🕳️"],
+  ["Ice Age", "🐘🦥🐯❄️🌰"],
+  ["Aladdin", "🧞‍♂️🐒👸🕌"],
+  ["Charlie und die Schokoladenfabrik", "🍫🏭🎫👦🎩"],
+  ["Es", "🤡🎈⛵🌧️"],
+  ["Psycho", "🏨🚿🔪👵"],
+  ["E.T. – Der Außerirdische", "👽☎️🏠🚲🌕"],
+  ["Der Soldat James Ryan", "💂🔍👨🏖️💥"],
+  ["Transformers", "🚗➡️🤖💥"],
+  ["Fack ju Göhte", "🖕📚👨‍🏫🏫💰"],
+  ["Die Verurteilten", "⛓️🔨🖼️🕳️🌧️"],
+  ["Drei Haselnüsse für Aschenbrödel", "🌰🌰🌰👗👠❄️"],
+  ["Gladiator", "⚔️🏟️👍👎🌾"],
+  ["Matrix", "💊🕶️💻🥋"],
+  ["Der Schuh des Manitu", "👞🏹🤠🐎😂"],
+  ["Das Boot", "🌊⚓👨‍✈️💣🤫"],
+  ["Fight Club", "👊🧼🤫💥"],
+  ["Cast Away – Verschollen", "✈️🏝️🧔🏐📦"],
+  ["Shining", "🏨❄️🪓🚪👯‍♀️"],
+  ["Mission: Impossible", "🕵️‍♂️💣🎭💻⏱️"],
+  ["Der weiße Hai", "🦈🏖️😱🚤"],
+  ["Sieben", "7️⃣😈🕵️‍♂️🌧️📦"],
+  ["Und täglich grüßt das Murmeltier", "⏰🔁🐹🌨️🎤"],
+  ["Pulp Fiction", "🍔💼🔫💃🕺"],
+  ["Independence Day", "👽🛸🏛️💥🎆"],
+  ["Inception", "😴💭🏙️🌀"],
+  ["Jurassic Park", "🦖🏞️🧬🚙"],
+  ["La La Land", "🎹💃🌃🎬💔"],
+  ["Das Leben der Anderen", "🎧🏢✍️🎹🕵️‍♂️"],
+  ["Oben", "👴🏠🎈🎈🎈"],
+  ["Catch Me If You Can", "🏃‍♂️👨‍✈️👨‍⚕️💵🕵️‍♂️"]
+];
+
+const SEKUNDEN = 15; // Zeit pro Film, danach erscheint die Antwort
+// Eigener Name, damit der Stand des Text-Quiz (gleiche Domain) unberührt bleibt.
+const KEY = "film-emoji-quiz";
+const app = document.getElementById("app");
+// game: laufendes Spiel oder null. seen: schon aufgelöste Filme.
+let db = { game: null, seen: [] }, storageOk = true;
+
+function load() {
+  try {
+    db = JSON.parse(localStorage.getItem(KEY)) || db;
+  } catch { storageOk = false; }
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(db)); } catch { storageOk = false; }
+}
+const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+
+function shuffle(list) {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+// Alle Filme gemischt, bereits gespielte zuletzt.
+function draw() {
+  if (FILME.every(f => db.seen.includes(f[0]))) db.seen = [];
+  const mixed = shuffle(FILME), old = f => db.seen.includes(f[0]);
+  return [...mixed.filter(f => !old(f)), ...mixed.filter(old)];
+}
+
+const resetButton = `<button data-do="reset">Zurücksetzen</button>`;
+
+function viewStart() {
+  return `<div class="stage"><h1>Film-Emoji-Quiz</h1>
+    <p class="soft">Ein paar Emojis.<br>Welcher Film ist es?</p>
+    ${storageOk ? "" : "<p>Dieser Browser speichert nichts. Der Spielstand geht beim Schließen verloren.</p>"}</div>
+    <div class="bar"><span></span><button class="main" id="go" data-do="start">Start</button></div>`;
+}
+
+function viewGame(g) {
+  const [title, text] = g.films[g.pos];
+  return `<div class="bar"><span class="soft">Film ${g.pos + 1} von ${g.films.length}</span>${resetButton}</div>
+    <div class="stage${g.shown ? " shown" : ""}" aria-live="polite"><p class="text">${esc(text)}</p>
+      ${g.shown ? `<p class="film">${esc(title)}</p>` : `<p class="film time" id="time" role="timer" aria-live="off">${SEKUNDEN}</p>`}</div>
+    <div class="bar"><button data-do="back"${g.pos ? "" : " disabled"}>Zurück</button>
+      <button class="main" id="go" data-do="next">Weiter</button></div>`;
+}
+
+function viewEnd(g) {
+  return `<div class="stage"><h1>Geschafft!</h1><p class="soft">Alle ${g.films.length} Filme gespielt.</p></div>
+    <div class="bar"><button data-do="back">Zurück</button>${resetButton}</div>`;
+}
+
+let timer, autoShown = 0;
+function startTimer() {
+  const end = Date.now() + SEKUNDEN * 1000;
+  timer = setInterval(() => {
+    const left = Math.ceil((end - Date.now()) / 1000), el = document.getElementById("time");
+    if (left > 0) {
+      el.textContent = left;
+      el.classList.toggle("low", left <= 5);
+    } else {
+      document.getElementById("go").click();
+      autoShown = Date.now();
+    }
+  }, 200);
+}
+
+function render() {
+  clearInterval(timer);
+  const g = db.game;
+  app.innerHTML = !g ? viewStart() : g.pos < g.films.length ? viewGame(g) : viewEnd(g);
+  if (document.getElementById("time")) startTimer();
+}
+
+app.addEventListener("click", e => {
+  const b = e.target.closest("[data-do]"), g = db.game;
+  if (!b) return;
+  switch (b.dataset.do) {
+    case "start": db.game = { films: draw(), pos: 0, shown: false }; break;
+    case "reset":
+      // Zurücksetzen braucht einen zweiten Klick.
+      if (!b.dataset.armed) {
+        b.dataset.armed = 1;
+        b.textContent = "Wirklich?";
+        setTimeout(() => { delete b.dataset.armed; b.textContent = "Zurücksetzen"; }, 3000);
+        return;
+      }
+      db.game = null; break;
+    // Erst die Antwort zeigen, beim nächsten Druck den nächsten Film.
+    case "next": {
+      // Wer genau beim Ablauf der Zeit drückt, soll die Antwort nicht überspringen.
+      if (Date.now() - autoShown < 700) return;
+      const title = g.films[g.pos][0];
+      if (g.shown) { g.pos++; g.shown = false; break; }
+      g.shown = true;
+      if (!db.seen.includes(title)) db.seen.push(title);
+      break;
+    }
+    case "back": g.pos--; g.shown = true; break;
+  }
+  save(); render();
+});
+
+// Leertaste, Enter und Pfeil rechts blättern weiter, solange kein Knopf fokussiert ist.
+addEventListener("keydown", e => {
+  if (e.repeat || document.activeElement !== document.body || ![" ", "Enter", "ArrowRight"].includes(e.key)) return;
+  e.preventDefault();
+  document.getElementById("go")?.click();
+});
+
+// Änderungen aus einem zweiten Tab übernehmen, statt sie zu überschreiben.
+addEventListener("storage", e => { if (e.key === KEY) { load(); render(); } });
+
+load();
+render();
+</script>
+</body>
+</html>
